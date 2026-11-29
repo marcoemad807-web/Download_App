@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar">
 <head>
   <base href="./">
@@ -120,7 +120,89 @@
     <div class="loading-sub">جاري فتح التطبيق...</div>
   </div>
 
+  <!-- شريط تفاعلي ذكي أصلي (Native HTML Bar) لطلب إذن الإشعارات متوافق 100% مع معايير Apple iOS -->
+  <div id="church-pwa-bar" style="display:none; position:fixed; top:max(env(safe-area-inset-top, 10px), 12px); left:12px; right:12px; z-index:999999; background:rgba(255,255,255,0.96); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1.5px solid #d4972c; border-radius:18px; padding:12px 14px; box-shadow:0 8px 30px rgba(0,0,0,0.16); font-family:'Cairo', system-ui, -apple-system, sans-serif; direction:rtl;"></div>
+
   <script>
+    // إعداد وفحص حالة الإشعارات وشريط التنبيه الذكي
+    function setupChurchNotificationBar() {
+      var isStandalone = (window.navigator.standalone === true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+      var isIOS = (/iPad|iPhone|iPod/.test(navigator.userAgent || navigator.platform)) && !window.MSStream;
+      var bar = document.getElementById('church-pwa-bar');
+      if (!bar) return;
+
+      // إذا كان الإذن ممنوحاً بالفعل، لا داعي لإظهار الشريط
+      if ('Notification' in window && Notification.permission === 'granted') {
+        bar.style.display = 'none';
+        return;
+      }
+
+      if (isIOS && !isStandalone) {
+        // حالة 1: المستخدم فاتح من Safari العادي على الآيفون -> توجيهه لإضافة التطبيق للشاشة الرئيسية
+        bar.innerHTML = '<div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; width:100%;">' +
+          '<div style="display:flex; align-items:flex-start; gap:10px;">' +
+            '<span style="font-size:24px; line-height:1;">📱</span>' +
+            '<div>' +
+              '<div style="font-size:13.5px; font-weight:800; color:#881337; margin-bottom:3px;">لتفعيل الإشعارات وتثبيت التطبيق على الآيفون 🍏</div>' +
+              '<div style="font-size:11.5px; color:#334155; line-height:1.4;">اضغط زر المشاركة (<b>Share ⎋</b>) أسفل المتصفح، ثم اختر <b>"إضافة إلى الشاشة الرئيسية ⊞"</b>.</div>' +
+            '</div>' +
+          '</div>' +
+          '<button id="church-bar-close" style="background:none; border:none; color:#94a3b8; font-size:18px; cursor:pointer; padding:2px 6px;">✕</button>' +
+        '</div>';
+        bar.style.display = 'block';
+        var closeBtn = document.getElementById('church-bar-close');
+        if (closeBtn) closeBtn.onclick = function() { bar.style.display = 'none'; };
+      } else if (('Notification' in window && Notification.permission === 'default') || isStandalone) {
+        // حالة 2: التطبيق مثبت على الشاشة الرئيسية (Standalone) أو متصفح كمبيوتر/أندرويد والإذن مطلوب
+        bar.innerHTML = '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;">' +
+          '<div style="display:flex; align-items:center; gap:10px;">' +
+            '<span style="font-size:22px; line-height:1;">🔔</span>' +
+            '<div>' +
+              '<div style="font-size:13px; font-weight:800; color:#881337;">إشعارات شباب الأنبا صرابامون</div>' +
+              '<div style="font-size:11px; color:#475569;">اضغط لتصلك مواعيد الاجتماع وافتقادك فوراً</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex; align-items:center; gap:6px;">' +
+            '<button id="church-native-notify-btn" style="background:linear-gradient(135deg, #881337, #9f1239); color:#fff; border:none; border-radius:12px; padding:8px 14px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit; box-shadow:0 3px 10px rgba(136,19,55,0.3); white-space:nowrap;">تفعيل الآن 🔔</button>' +
+            '<button id="church-bar-close" style="background:none; border:none; color:#94a3b8; font-size:18px; cursor:pointer; padding:2px 6px;">✕</button>' +
+          '</div>' +
+        '</div>';
+        bar.style.display = 'block';
+
+        var closeBtn = document.getElementById('church-bar-close');
+        if (closeBtn) closeBtn.onclick = function() { bar.style.display = 'none'; };
+
+        var btn = document.getElementById('church-native-notify-btn');
+        if (btn) {
+          // نقرة مباشرة صريحة Native User Gesture تقبلها أبل 100% دون أي حظر
+          btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if ('Notification' in window) {
+              Notification.requestPermission().then(function(perm) {
+                if (perm === 'granted') {
+                  bar.style.display = 'none';
+                  if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+                    navigator.serviceWorker.ready.then(function(reg) {
+                      if ('periodicSync' in reg) {
+                        reg.periodicSync.register('church-announcements-sync', { minInterval: 60 * 1000 }).catch(function(){});
+                      }
+                    });
+                  }
+                } else if (perm === 'denied') {
+                  alert('تم رفض الإذن. يمكنك تفعيله يدوياً من: إعدادات الآيفون > الإشعارات > شباب الأنبا صرابامون');
+                }
+              }).catch(function(err) {
+                console.error('Notification permission error:', err);
+              });
+            } else {
+              alert('خاصية الإشعارات تتطلب إضافة التطبيق إلى الشاشة الرئيسية أولاً.');
+            }
+          });
+        }
+      }
+    }
+
     window.addEventListener('flutter-first-frame', function () {
       var loader = document.getElementById('loading');
       if (loader) {
@@ -129,21 +211,30 @@
           if (loader.parentNode) loader.parentNode.removeChild(loader);
         }, 350);
       }
+      setTimeout(setupChurchNotificationBar, 800);
     });
 
-    // طلب إذن الإشعارات تلقائياً عند أول تفاعل لضمان وصول تنبيهات الخدمة في PWA
+    window.addEventListener('load', function() {
+      setTimeout(setupChurchNotificationBar, 500);
+    });
+
+    // طلب إذن الإشعارات من داخل فلاتر عبر استدعاء نافذة النظام المباشرة
     window.requestChurchNotificationPermission = async function() {
       if (!('Notification' in window)) {
         return 'unsupported';
       }
       try {
         var perm = await Notification.requestPermission();
-        if (perm === 'granted' && navigator.serviceWorker && navigator.serviceWorker.ready) {
-          navigator.serviceWorker.ready.then(function(reg) {
-            if ('periodicSync' in reg) {
-              reg.periodicSync.register('church-announcements-sync', { minInterval: 60 * 1000 }).catch(function() {});
-            }
-          });
+        if (perm === 'granted') {
+          var bar = document.getElementById('church-pwa-bar');
+          if (bar) bar.style.display = 'none';
+          if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+            navigator.serviceWorker.ready.then(function(reg) {
+              if ('periodicSync' in reg) {
+                reg.periodicSync.register('church-announcements-sync', { minInterval: 60 * 1000 }).catch(function() {});
+              }
+            });
+          }
         }
         return perm;
       } catch(e) {
@@ -152,18 +243,6 @@
     };
 
     (function() {
-      if ('Notification' in window && Notification.permission === 'default') {
-        var askPerm = function() {
-          try {
-            Notification.requestPermission();
-          } catch(e) {}
-          window.removeEventListener('click', askPerm);
-          window.removeEventListener('touchstart', askPerm);
-        };
-        window.addEventListener('click', askPerm);
-        window.addEventListener('touchstart', askPerm);
-      }
-
       // تسجيل الـ Service Worker مبكراً لدعم استقبال الإشعارات في الخلفية
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function() {
@@ -182,3 +261,4 @@
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
+

@@ -32,16 +32,16 @@ const RESOURCES = {"assets/AssetManifest.bin": "3ee193ad2ae69ae44d11c3b10a41341a
 "favicon.png": "aa292e445565c033a4424cbb252f348e",
 "firebase-messaging-sw.js": "13bc0a98eb7fa39699337a90996e78a1",
 "flutter.js": "24bc71911b75b5f8135c949e27a2984e",
-"flutter_bootstrap.js": "ca066fda21d0c3bbdfde52d2242c48d0",
+"flutter_bootstrap.js": "5d151245866b572377a55788b414ccda",
 "icons/Icon-192.png": "0ee3d9ccdee53de1481e19d5deaae839",
 "icons/Icon-512.png": "f3ccea5307dd98b06b4747d247d86636",
 "icons/Icon-maskable-192.png": "0ee3d9ccdee53de1481e19d5deaae839",
 "icons/Icon-maskable-512.png": "f3ccea5307dd98b06b4747d247d86636",
-"index.html": "e69c4e042e81258358d59e0ee9c8c3a6",
-"/": "e69c4e042e81258358d59e0ee9c8c3a6",
+"index.html": "804ce52946341aafb9dfd10b822c1c91",
+"/": "804ce52946341aafb9dfd10b822c1c91",
 "main.dart.js": "608bc4e3ac86fe7aa488f85a24d2ea9f",
 "manifest.json": "3f36542984d6de9d7bb308923701d302",
-"push_sw.js": "a0094becd3c264a05bbea7b6ae86fd35",
+"push_sw.js": "5fc97ba6b311e9090e71716a990adf0f",
 "version.json": "372b32499df972a4c0bf9c31ffabab90"};
 // The application shell files that are downloaded before a service worker can
 // start.
