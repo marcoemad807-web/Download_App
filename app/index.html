@@ -132,6 +132,25 @@
     });
 
     // طلب إذن الإشعارات تلقائياً عند أول تفاعل لضمان وصول تنبيهات الخدمة في PWA
+    window.requestChurchNotificationPermission = async function() {
+      if (!('Notification' in window)) {
+        return 'unsupported';
+      }
+      try {
+        var perm = await Notification.requestPermission();
+        if (perm === 'granted' && navigator.serviceWorker && navigator.serviceWorker.ready) {
+          navigator.serviceWorker.ready.then(function(reg) {
+            if ('periodicSync' in reg) {
+              reg.periodicSync.register('church-announcements-sync', { minInterval: 60 * 1000 }).catch(function() {});
+            }
+          });
+        }
+        return perm;
+      } catch(e) {
+        return 'error';
+      }
+    };
+
     (function() {
       if ('Notification' in window && Notification.permission === 'default') {
         var askPerm = function() {
