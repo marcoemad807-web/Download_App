@@ -8,7 +8,7 @@
 // ومخصص حصرياً لحسابات المخدومين (الشباب) فقط
 // ======================================================================
 
-const CACHE_NAME = 'church-pwa-v5';
+const CACHE_NAME = 'church-pwa-v6';
 const SYNC_CACHE_NAME = 'church-sync-store-v1';
 const SYNC_KEY = '/church_user_sync_state.json';
 
@@ -281,10 +281,11 @@ self.addEventListener('push', (event) => {
       return; // خادم أو كاهن - لا تظهر أي إشعارات
     }
 
-    let title = 'إعلان جديد من الخدمة ⛪';
+    let title = 'إعلان جديد من الخدمة';
     let body = '';
     let senderRole = '';
     let senderServantName = '';
+    let senderDisplayTitle = '';
     let announcementId = Date.now();
 
     if (event.data) {
@@ -293,7 +294,8 @@ self.addEventListener('push', (event) => {
         title = data.title || data.notification?.title || data.data?.title || title;
         body = data.body || data.notification?.body || data.data?.body || '';
         senderRole = data.senderRole || data.data?.senderRole || '';
-        senderServantName = data.senderServantName || data.data?.senderServantName || '';
+        senderServantName = data.senderServantName || data.senderName || data.data?.senderServantName || data.data?.senderName || '';
+        senderDisplayTitle = data.senderDisplayTitle || data.data?.senderDisplayTitle || '';
         announcementId = parseInt(data.announcementId || data.data?.announcementId || '') || announcementId;
       } catch(e) {
         body = event.data.text() || body;
@@ -301,7 +303,21 @@ self.addEventListener('push', (event) => {
     }
 
     const n = formatChurchNotification(title, body, senderRole, senderServantName, announcementId);
-    await self.registration.showNotification(n.title, n.options);
+    const finalTitle = senderDisplayTitle || n.title;
+    try {
+      await self.registration.showNotification(finalTitle, n.options);
+    } catch (e) {
+      // خيار متوافق مع Safari iOS وأي متصفح يرفض بعض خصائص Chrome المتقدمة
+      await self.registration.showNotification(finalTitle, {
+        body: n.options.body,
+        icon: n.options.icon,
+        badge: n.options.badge,
+        dir: 'rtl',
+        lang: 'ar',
+        tag: n.options.tag,
+        data: n.options.data
+      });
+    }
   })());
 });
 
