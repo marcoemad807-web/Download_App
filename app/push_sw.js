@@ -8,7 +8,7 @@
 // ومخصص حصرياً لحسابات المخدومين (الشباب) فقط
 // ======================================================================
 
-const CACHE_NAME = 'church-pwa-v6';
+const CACHE_NAME = 'church-pwa-v8';
 const SYNC_CACHE_NAME = 'church-sync-store-v1';
 const SYNC_KEY = '/church_user_sync_state.json';
 
@@ -148,10 +148,10 @@ function parseChurchNotificationData(rawTitle, rawBody, rawSenderRole, rawSender
 function formatChurchNotification(rawTitle, rawBody, senderRole, senderServantName, announcementId) {
   const parsed = parseChurchNotificationData(rawTitle, rawBody, senderRole, senderServantName, announcementId);
 
-  // استخراج المسار المطلق لأيقونة الكنيسة الرسمية
+  // استخراج المسار المطلق لأيقونة الكنيسة الرسمية + شارة أحادية اللون (لمنع تكرار الصورة مرتين)
   const baseUrl = (self.registration && self.registration.scope) ? self.registration.scope : self.location.origin;
   const iconUrl = new URL('icons/Icon-192.png', baseUrl).href;
-  const badgeUrl = new URL('icons/Icon-192.png', baseUrl).href;
+  const badgeUrl = new URL('icons/notification-badge.png', baseUrl).href;
 
   return {
     title: parsed.mainTitle,
@@ -163,9 +163,9 @@ function formatChurchNotification(rawTitle, rawBody, senderRole, senderServantNa
       lang: 'ar',
       tag: 'church-announcement-' + parsed.id,
       renotify: true,
-      requireInteraction: true,
-      // نمط اهتزاز منبثق مميز لأقصى لفت انتباه
-      vibrate: [0, 400, 200, 400],
+      requireInteraction: false,
+      // نمط اهتزاز فوري لافت للانتباه عند وصول التنبيه
+      vibrate: [300, 150, 300],
       silent: false,
       timestamp: Date.now(),
       actions: [
@@ -304,6 +304,22 @@ self.addEventListener('push', (event) => {
 
     const n = formatChurchNotification(title, body, senderRole, senderServantName, announcementId);
     const finalTitle = senderDisplayTitle || n.title;
+
+    // إذا كان التطبيق مفتوحاً في الواجهة أمام المستخدم، أرسل له بيانات الإشعار لإظهار بانر منبثق فوري داخل الشاشة
+    try {
+      const windowClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of windowClients) {
+        if (client.visibilityState === 'visible') {
+          client.postMessage({
+            type: 'CHURCH_FOREGROUND_PUSH',
+            id: announcementId,
+            senderTitle: finalTitle,
+            bodyContent: n.options.body
+          });
+        }
+      }
+    } catch (_) {}
+
     try {
       await self.registration.showNotification(finalTitle, n.options);
     } catch (e) {
