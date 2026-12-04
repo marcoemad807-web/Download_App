@@ -8,8 +8,8 @@
 // ومخصص حصرياً لحسابات المخدومين (الشباب) فقط
 // ======================================================================
 
-const CACHE_NAME = 'church-pwa-v9';
-const APP_SHELL_CACHE = 'church-app-shell-v9';
+const CACHE_NAME = 'church-pwa-v10';
+const APP_SHELL_CACHE = 'church-app-shell-v10';
 const SYNC_CACHE_NAME = 'church-sync-store-v1';
 const SYNC_KEY = '/church_user_sync_state.json';
 
@@ -224,7 +224,8 @@ function parseChurchNotificationData(rawTitle, rawBody, rawSenderRole, rawSender
       cleanTitle !== 'تنبيه جديد' &&
       cleanTitle !== 'إعلان جديد من الخدمة' &&
       cleanTitle !== 'تنبيه جديد من الخدمة' &&
-      !mainTitle.includes(cleanTitle)) {
+      !mainTitle.includes(cleanTitle) &&
+      !cleanBody.startsWith('📌 ' + cleanTitle)) {
     bodyLines.push('📌 ' + cleanTitle);
   }
 
