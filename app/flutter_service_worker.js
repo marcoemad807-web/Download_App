@@ -40,9 +40,9 @@ const RESOURCES = {"assets/AssetManifest.bin": "3ee193ad2ae69ae44d11c3b10a41341a
 "icons/notification-badge.png": "aed20c6f81643709da46556c52afaf32",
 "index.html": "dbb3717b4242881eb3c59056f8fb168f",
 "/": "dbb3717b4242881eb3c59056f8fb168f",
-"main.dart.js": "5cf6e5f2cebeeb63896b91203d045fe0",
+"main.dart.js": "8a23bfbd882427b5f47303830f71b747",
 "manifest.json": "0ab9ab6e62e9145cfd4f2394a8262a3e",
-"push_sw.js": "bb5655280a05c9a09db99b4656a2250f",
+"push_sw.js": "8c8e149d9737efee0a6368242fda18e6",
 "version.json": "372b32499df972a4c0bf9c31ffabab90"};
 // The application shell files that are downloaded before a service worker can
 // start.

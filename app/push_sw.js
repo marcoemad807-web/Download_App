@@ -8,8 +8,8 @@
 // ومخصص حصرياً لحسابات المخدومين (الشباب) فقط
 // ======================================================================
 
-const CACHE_NAME = 'church-pwa-v10';
-const APP_SHELL_CACHE = 'church-app-shell-v10';
+const CACHE_NAME = 'church-pwa-v11';
+const APP_SHELL_CACHE = 'church-app-shell-v11';
 const SYNC_CACHE_NAME = 'church-sync-store-v1';
 const SYNC_KEY = '/church_user_sync_state.json';
 
@@ -245,20 +245,16 @@ function parseChurchNotificationData(rawTitle, rawBody, rawSenderRole, rawSender
 // ======================================================================
 // دالة إنشاء كائن الإشعار لـ Web Notification API
 // ======================================================================
-function formatChurchNotification(rawTitle, rawBody, senderRole, senderServantName, announcementId) {
+function formatChurchNotification(rawTitle, rawBody, senderRole, senderServantName, announcementId, senderDisplayTitleOverride) {
   const parsed = parseChurchNotificationData(rawTitle, rawBody, senderRole, senderServantName, announcementId);
-
-  // استخراج المسار المطلق لأيقونة الكنيسة الرسمية + شارة أحادية اللون (لمنع تكرار الصورة مرتين)
-  const baseUrl = (self.registration && self.registration.scope) ? self.registration.scope : self.location.origin;
-  const iconUrl = new URL('icons/Icon-192.png', baseUrl).href;
-  const badgeUrl = new URL('icons/notification-badge.png', baseUrl).href;
+  const senderLine = (senderDisplayTitleOverride || '').trim() || parsed.mainTitle;
 
   return {
-    title: parsed.mainTitle,
+    title: 'شباب الأنبا صرابامون',
+    senderTitle: senderLine,
+    rawBody: parsed.finalBody,
     options: {
-      body: parsed.finalBody,
-      icon: iconUrl,
-      badge: badgeUrl,
+      body: senderLine + '\n' + parsed.finalBody,
       dir: 'rtl',
       lang: 'ar',
       tag: 'church-announcement-' + parsed.id,
@@ -402,8 +398,7 @@ self.addEventListener('push', (event) => {
       }
     }
 
-    const n = formatChurchNotification(title, body, senderRole, senderServantName, announcementId);
-    const finalTitle = senderDisplayTitle || n.title;
+    const n = formatChurchNotification(title, body, senderRole, senderServantName, announcementId, senderDisplayTitle);
 
     // إذا كان التطبيق مفتوحاً في الواجهة أمام المستخدم، أرسل له بيانات الإشعار لإظهار بانر منبثق فوري داخل الشاشة
     try {
@@ -413,21 +408,19 @@ self.addEventListener('push', (event) => {
           client.postMessage({
             type: 'CHURCH_FOREGROUND_PUSH',
             id: announcementId,
-            senderTitle: finalTitle,
-            bodyContent: n.options.body
+            senderTitle: n.senderTitle,
+            bodyContent: n.rawBody
           });
         }
       }
     } catch (_) {}
 
     try {
-      await self.registration.showNotification(finalTitle, n.options);
+      await self.registration.showNotification(n.title, n.options);
     } catch (e) {
       // خيار متوافق مع Safari iOS وأي متصفح يرفض بعض خصائص Chrome المتقدمة
-      await self.registration.showNotification(finalTitle, {
+      await self.registration.showNotification(n.title, {
         body: n.options.body,
-        icon: n.options.icon,
-        badge: n.options.badge,
         dir: 'rtl',
         lang: 'ar',
         tag: n.options.tag,
