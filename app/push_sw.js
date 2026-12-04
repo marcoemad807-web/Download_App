@@ -8,7 +8,8 @@
 // ومخصص حصرياً لحسابات المخدومين (الشباب) فقط
 // ======================================================================
 
-const CACHE_NAME = 'church-pwa-v8';
+const CACHE_NAME = 'church-pwa-v9';
+const APP_SHELL_CACHE = 'church-app-shell-v9';
 const SYNC_CACHE_NAME = 'church-sync-store-v1';
 const SYNC_KEY = '/church_user_sync_state.json';
 
@@ -17,7 +18,105 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(clients.claim());
+  event.waitUntil((async () => {
+    // تنظيف كاش Flutter القديم وكاش النسخ السابقة لمنع أي تعارض أو بطء
+    try {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys.map((key) => {
+          if (
+            key === 'flutter-app-cache' ||
+            key === 'flutter-temp-cache' ||
+            key === 'flutter-app-manifest' ||
+            (key.startsWith('church-app-shell-') && key !== APP_SHELL_CACHE) ||
+            (key.startsWith('church-pwa-') && key !== CACHE_NAME)
+          ) {
+            return caches.delete(key);
+          }
+        })
+      );
+    } catch (_) {}
+    await clients.claim();
+  })());
+});
+
+// ======================================================================
+// 0. استجابة ذكية وسريعة لطلبات التطبيق (Cache + Offline Installability)
+// تضمن سرعة الفتح الفورية وعدم التعليق + قبول Chrome لتثبيت الـ PWA
+// ======================================================================
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch (_) {
+    return;
+  }
+
+  // تجاهل الطلبات الخارجية وطلبات الـ API والـ Service Worker نفسه
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes('/api/') || url.pathname.endsWith('push_sw.js')) return;
+
+  const isNavigationOrEntry =
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('/index.html') ||
+    url.pathname.endsWith('/flutter_bootstrap.js') ||
+    url.pathname.endsWith('/manifest.json') ||
+    url.pathname.endsWith('/version.json');
+
+  if (isNavigationOrEntry) {
+    // Network-first لضمان وصول التحديثات فوراً، مع الرجوع للكاش إذا كان الإنترنت ضعيفاً
+    event.respondWith((async () => {
+      try {
+        const netRes = await fetch(req);
+        if (netRes && netRes.ok) {
+          const cache = await caches.open(APP_SHELL_CACHE);
+          cache.put(req, netRes.clone()).catch(() => {});
+        }
+        return netRes;
+      } catch (_) {
+        const cached = await caches.match(req);
+        if (cached) return cached;
+        if (req.mode === 'navigate') {
+          const fallback = await caches.match('./index.html');
+          if (fallback) return fallback;
+        }
+        throw _;
+      }
+    })());
+    return;
+  }
+
+  const isHeavyStaticAsset =
+    url.pathname.includes('/canvaskit/') ||
+    url.pathname.includes('/assets/') ||
+    url.pathname.includes('/icons/') ||
+    url.pathname.endsWith('/favicon.png') ||
+    url.pathname.endsWith('/main.dart.js');
+
+  if (isHeavyStaticAsset) {
+    event.respondWith((async () => {
+      const cache = await caches.open(APP_SHELL_CACHE);
+      const cached = await cache.match(req);
+      if (cached) {
+        // تحديث main.dart.js في الخلفية بصمت عند وجود إنترنت
+        if (url.pathname.endsWith('/main.dart.js')) {
+          fetch(req).then((netRes) => {
+            if (netRes && netRes.ok) cache.put(req, netRes).catch(() => {});
+          }).catch(() => {});
+        }
+        return cached;
+      }
+      const netRes = await fetch(req);
+      if (netRes && netRes.ok) {
+        cache.put(req, netRes.clone()).catch(() => {});
+      }
+      return netRes;
+    })());
+  }
 });
 
 // ======================================================================

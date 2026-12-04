@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar">
 <head>
-  <base href="/app/">
+  <base href="./">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
@@ -322,18 +322,16 @@
     };
 
     (function() {
-      // تسجيل وتحديث الـ Service Worker مبكراً لدعم استقبال الإشعارات في الخلفية
+      // تسجيل وتحديث الـ Service Worker الموحد فوراً لدعم التثبيت والسرعة والإشعارات
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function() {
-          navigator.serviceWorker.register('./push_sw.js').then(function(reg) {
-            try { reg.update(); } catch(e) {}
-            if ('periodicSync' in reg) {
-              reg.periodicSync.register('church-announcements-sync', {
-                minInterval: 60 * 1000
-              }).catch(function() {});
-            }
-          }).catch(function() {});
-        });
+        navigator.serviceWorker.register('./push_sw.js').then(function(reg) {
+          try { reg.update(); } catch(e) {}
+          if ('periodicSync' in reg) {
+            reg.periodicSync.register('church-announcements-sync', {
+              minInterval: 60 * 1000
+            }).catch(function() {});
+          }
+        }).catch(function() {});
       }
     })();
   </script>
